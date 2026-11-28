@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proyecto 1</title>
+  <style>
+    :root {
+      --fondo: #eef1f6;
+      --tinta: #14213d;
+      --suave: #4a5775;
+      --cuadro: #ffffff;
+      --borde: #c9d2e3;
+      --acento: #2f5bff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--tinta);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      line-height: 1.6;
+    }
+
+    .volver {
+      display: inline-block;
+      margin: 24px 24px 0;
+      color: var(--acento);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .volver:hover { text-decoration: underline; }
+
+    header {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 32px 24px 40px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    main {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .texto {
+      background: var(--cuadro);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 28px 24px;
+    }
+
+    .texto p {
+      margin: 0 0 1em;
+      color: var(--suave);
+      font-size: 1.1rem;
+    }
+
+    .texto p:last-child { margin-bottom: 0; }
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <a class="volver" href="pagina2.html">Volver a proyectos</a>
+
+  <header>
+    <h1>Título del proyecto 1</h1>
+  </header>
+
+  <main>
+    <div class="texto">
+      <p>Aquí irá el texto del proyecto 1.</p>
+      <p>Aquí puedes añadir otro párrafo si lo necesitas.</p>
+    </div>
+
+    <img src="proyecto1.jpg" alt="Descripción de la imagen del proyecto 1">
+  </main>
+
+</body>
+</html>
