@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi proyecto de tecnología</title>
+  <style>
+    :root {
+      --fondo: #eef1f6;
+      --tinta: #14213d;
+      --suave: #4a5775;
+      --cuadro: #ffffff;
+      --borde: #c9d2e3;
+      --acento: #2f5bff;
+      --acento-oscuro: #1d3fc4;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--tinta);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      line-height: 1.6;
+    }
+
+    header {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 72px 24px 40px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+    }
+
+    .columna {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .cuadro {
+      flex: 1;
+      background: var(--cuadro);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 28px 24px;
+      min-height: 200px;
+    }
+
+    .cuadro p {
+      margin: 0;
+      color: var(--suave);
+    }
+
+    .boton {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      background: var(--acento);
+      color: #fff;
+      font-weight: 600;
+      padding: 12px 20px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+
+    .boton:hover { background: var(--acento-oscuro); }
+
+    .boton:focus-visible {
+      outline: 3px solid var(--tinta);
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 760px) {
+      main { grid-template-columns: 1fr; }
+      header { padding-top: 48px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Título de mi proyecto</h1>
+  </header>
+
+  <main>
+    <div class="columna">
+      <div class="cuadro">
+        <p>Aquí irá el texto del cuadro 1.</p>
+      </div>
+      <a class="boton" href="pagina1.html">Ir a la página 1</a>
+    </div>
+
+    <div class="columna">
+      <div class="cuadro">
+        <p>Aquí irá el texto del cuadro 2.</p>
+      </div>
+      <a class="boton" href="pagina2.html">Ir a la página 2</a>
+    </div>
+
+    <div class="columna">
+      <div class="cuadro">
+        <p>Aquí irá el texto del cuadro 3.</p>
+      </div>
+      <a class="boton" href="pagina3.html">Ir a la página 3</a>
+    </div>
+  </main>
+
+</body>
+</html>
