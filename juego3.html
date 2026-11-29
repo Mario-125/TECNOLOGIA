@@ -42,7 +42,7 @@
     }
 
     main {
-      max-width: 420px;
+      max-width: 980px;
       margin: 0 auto;
       padding: 0 24px 40px;
       text-align: center;
@@ -54,26 +54,33 @@
       font-weight: 600;
     }
 
+    #zona {
+      overflow-x: auto;
+      padding: 6px 0;
+    }
+
     #tablero {
       display: grid;
-      grid-template-columns: repeat(9, 1fr);
-      gap: 3px;
-      padding: 6px;
-      background: var(--cuadro);
-      border: 1px solid var(--borde);
-      border-radius: 6px;
+      gap: 2px;
+      width: max-content;
+      margin: 0 auto;
+    }
+
+    .celda, .vacio {
+      width: var(--tam);
+      height: var(--tam);
     }
 
     .celda {
-      aspect-ratio: 1;
       padding: 0;
       border: 1px solid var(--borde);
-      border-radius: 4px;
+      border-radius: 3px;
       background: #dfe5f0;
       color: var(--tinta);
       font: inherit;
-      font-size: 1.1rem;
       font-weight: 700;
+      font-size: calc(var(--tam) * 0.55);
+      line-height: 1;
       cursor: pointer;
     }
 
@@ -172,12 +179,14 @@
   </header>
 
   <main>
-    <p id="marcador">Minas: 10 · Tiempo: 0</p>
-    <div id="tablero"></div>
+    <p id="marcador"></p>
+    <div id="zona">
+      <div id="tablero"></div>
+    </div>
     <p id="mensaje"></p>
-    <p class="ayuda">Clic izquierdo: abrir · Clic derecho: bandera</p>
+    <p class="ayuda">Clic izquierdo: abrir · Clic derecho: bandera · Cada nivel tiene una forma distinta</p>
     <div class="botones">
-      <button id="reiniciar" class="boton">Reiniciar</button>
+      <button id="reiniciar" class="boton">Reiniciar nivel</button>
       <button id="modo" class="boton secundario">Modo bandera: no</button>
     </div>
   </main>
@@ -187,48 +196,158 @@
   </footer>
 
   <script>
-    const FILAS = 9;
-    const COLS = 9;
-    const MINAS = 10;
+    const NIVELES = [
+      { celdas: 90,   minas: 11 },
+      { celdas: 200,  minas: 24 },
+      { celdas: 500,  minas: 47 },
+      { celdas: 700,  minas: 70 },
+      { celdas: 900,  minas: 99 },
+      { celdas: 1100, minas: 132 }
+    ];
 
+    const zonaEl = document.getElementById("zona");
     const tableroEl = document.getElementById("tablero");
     const marcadorEl = document.getElementById("marcador");
     const mensajeEl = document.getElementById("mensaje");
     const botonReiniciar = document.getElementById("reiniciar");
     const botonModo = document.getElementById("modo");
 
-    let celdas, botones = [];
-    let primera, terminado, abiertas, banderas, modoBandera, segundos, reloj;
+    let nivelActual = 0;
+    let celdas = [], botones = [], mapa = [];
+    let ancho = 0, alto = 0;
+    let primera, terminado, completado = false;
+    let abiertas, banderas, segundos;
+    let modoBandera = false;
+    let reloj, siguiente;
 
-    function crearTablero() {
-      tableroEl.innerHTML = "";
+    function minasNivel() {
+      return NIVELES[nivelActual].minas;
+    }
+
+    /* Crea una forma irregular conectada con exactamente n casillas */
+    function generarForma(n) {
+      const dentro = new Set();
+      const enFrontera = new Set();
+      const frontera = [];
+      const puntos = [];
+      const clave = (x, y) => x + "," + y;
+
+      function contarVecinos(x, y) {
+        let total = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if ((dx || dy) && dentro.has(clave(x + dx, y + dy))) total++;
+          }
+        }
+        return total;
+      }
+
+      function anadir(x, y) {
+        dentro.add(clave(x, y));
+        puntos.push({ x: x, y: y });
+        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (const [dx, dy] of dirs) {
+          const nx = x + dx;
+          const ny = y + dy;
+          const k = clave(nx, ny);
+          if (!dentro.has(k) && !enFrontera.has(k)) {
+            enFrontera.add(k);
+            frontera.push({ x: nx, y: ny });
+          }
+        }
+      }
+
+      anadir(0, 0);
+
+      while (puntos.length < n) {
+        let mejor = 0;
+        let mejorPuntos = -1;
+        for (let t = 0; t < 3; t++) {
+          const idx = Math.floor(Math.random() * frontera.length);
+          const f = frontera[idx];
+          const valor = contarVecinos(f.x, f.y) + Math.random();
+          if (valor > mejorPuntos) {
+            mejorPuntos = valor;
+            mejor = idx;
+          }
+        }
+        const elegida = frontera[mejor];
+        frontera[mejor] = frontera[frontera.length - 1];
+        frontera.pop();
+        enFrontera.delete(clave(elegida.x, elegida.y));
+        anadir(elegida.x, elegida.y);
+      }
+
+      return puntos;
+    }
+
+    function crearNivel() {
+      const puntos = generarForma(NIVELES[nivelActual].celdas);
+
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of puntos) {
+        minX = Math.min(minX, p.x);
+        minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x);
+        maxY = Math.max(maxY, p.y);
+      }
+
+      ancho = maxX - minX + 1;
+      alto = maxY - minY + 1;
+      mapa = Array.from({ length: alto }, () => Array(ancho).fill(-1));
+      for (const p of puntos) mapa[p.y - minY][p.x - minX] = 0;
+
+      celdas = [];
       botones = [];
-      for (let i = 0; i < FILAS * COLS; i++) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "celda";
-        b.setAttribute("aria-label", "Casilla");
-        b.addEventListener("click", () => pulsar(i, false));
-        b.addEventListener("contextmenu", (e) => {
-          e.preventDefault();
-          pulsar(i, true);
-        });
-        tableroEl.appendChild(b);
-        botones.push(b);
+      tableroEl.innerHTML = "";
+
+      const disponible = zonaEl.clientWidth;
+      const tam = Math.max(20, Math.min(38, Math.floor((disponible - (ancho - 1) * 2) / ancho)));
+      tableroEl.style.setProperty("--tam", tam + "px");
+      tableroEl.style.gridTemplateColumns = "repeat(" + ancho + ", var(--tam))";
+
+      for (let y = 0; y < alto; y++) {
+        for (let x = 0; x < ancho; x++) {
+          if (mapa[y][x] === -1) {
+            const hueco = document.createElement("div");
+            hueco.className = "vacio";
+            tableroEl.appendChild(hueco);
+            continue;
+          }
+
+          const i = celdas.length;
+          mapa[y][x] = i;
+          celdas.push({
+            x: x, y: y,
+            mina: false, abierta: false, bandera: false,
+            explotada: false, vecinas: 0
+          });
+
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "celda";
+          b.setAttribute("aria-label", "Casilla");
+          b.addEventListener("click", () => pulsar(i, false));
+          b.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            pulsar(i, true);
+          });
+          tableroEl.appendChild(b);
+          botones.push(b);
+        }
       }
     }
 
     function vecinos(i) {
-      const fila = Math.floor(i / COLS);
-      const col = i % COLS;
+      const c = celdas[i];
       const lista = [];
-      for (let df = -1; df <= 1; df++) {
-        for (let dc = -1; dc <= 1; dc++) {
-          if (df === 0 && dc === 0) continue;
-          const f = fila + df;
-          const c = col + dc;
-          if (f >= 0 && f < FILAS && c >= 0 && c < COLS) {
-            lista.push(f * COLS + c);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const ny = c.y + dy;
+          const nx = c.x + dx;
+          if (ny >= 0 && ny < alto && nx >= 0 && nx < ancho && mapa[ny][nx] !== -1) {
+            lista.push(mapa[ny][nx]);
           }
         }
       }
@@ -238,10 +357,11 @@
     function colocarMinas(seguro) {
       const prohibidas = new Set([seguro, ...vecinos(seguro)]);
       const candidatas = [];
-      for (let i = 0; i < FILAS * COLS; i++) {
+      for (let i = 0; i < celdas.length; i++) {
         if (!prohibidas.has(i)) candidatas.push(i);
       }
-      for (let k = 0; k < MINAS; k++) {
+      const total = minasNivel();
+      for (let k = 0; k < total; k++) {
         const j = k + Math.floor(Math.random() * (candidatas.length - k));
         [candidatas[k], candidatas[j]] = [candidatas[j], candidatas[k]];
         celdas[candidatas[k]].mina = true;
@@ -274,7 +394,9 @@
 
     function actualizarMarcador() {
       marcadorEl.textContent =
-        "Minas: " + (MINAS - banderas) + " · Tiempo: " + segundos;
+        "Nivel " + (nivelActual + 1) + " de " + NIVELES.length +
+        " · Minas: " + (minasNivel() - banderas) +
+        " · Tiempo: " + segundos;
     }
 
     function alternarBandera(i) {
@@ -304,7 +426,7 @@
       clearInterval(reloj);
       celdas[i].explotada = true;
       for (let k = 0; k < celdas.length; k++) pintar(k);
-      mensajeEl.textContent = "Has pisado una mina. Pulsa Reiniciar para volver a jugar.";
+      mensajeEl.textContent = "Has pisado una mina. Pulsa Reiniciar nivel para intentarlo de nuevo.";
     }
 
     function ganar() {
@@ -314,9 +436,21 @@
         if (c.mina) c.bandera = true;
         pintar(k);
       });
-      banderas = MINAS;
+      banderas = minasNivel();
       actualizarMarcador();
-      mensajeEl.textContent = "¡Has ganado en " + segundos + " segundos!";
+
+      if (nivelActual < NIVELES.length - 1) {
+        mensajeEl.textContent =
+          "¡Nivel superado en " + segundos + " segundos! Pasando al nivel " + (nivelActual + 2) + "...";
+        siguiente = setTimeout(() => {
+          nivelActual++;
+          iniciarNivel();
+        }, 2000);
+      } else {
+        completado = true;
+        mensajeEl.textContent =
+          "¡Has completado todos los niveles! Pulsa Reiniciar nivel para volver a empezar.";
+      }
     }
 
     function pulsar(i, bandera) {
@@ -347,18 +481,13 @@
 
       abrir(i);
 
-      if (abiertas === FILAS * COLS - MINAS) ganar();
+      if (abiertas === celdas.length - minasNivel()) ganar();
     }
 
-    function reiniciar() {
+    function iniciarNivel() {
       clearInterval(reloj);
-      celdas = Array.from({ length: FILAS * COLS }, () => ({
-        mina: false,
-        abierta: false,
-        bandera: false,
-        explotada: false,
-        vecinas: 0
-      }));
+      clearTimeout(siguiente);
+      crearNivel();
       primera = true;
       terminado = false;
       abiertas = 0;
@@ -366,10 +495,15 @@
       segundos = 0;
       mensajeEl.textContent = "Abre cualquier casilla para empezar";
       actualizarMarcador();
-      botones.forEach((_, i) => pintar(i));
     }
 
-    botonReiniciar.addEventListener("click", reiniciar);
+    botonReiniciar.addEventListener("click", () => {
+      if (completado) {
+        completado = false;
+        nivelActual = 0;
+      }
+      iniciarNivel();
+    });
 
     botonModo.addEventListener("click", () => {
       modoBandera = !modoBandera;
@@ -377,9 +511,7 @@
       botonModo.classList.toggle("activo", modoBandera);
     });
 
-    modoBandera = false;
-    crearTablero();
-    reiniciar();
+    iniciarNivel();
   </script>
 
 </body>
