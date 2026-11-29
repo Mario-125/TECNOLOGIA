@@ -272,4 +272,115 @@
       }
     }
 
-    function
+    function actualizarMarcador() {
+      marcadorEl.textContent =
+        "Minas: " + (MINAS - banderas) + " · Tiempo: " + segundos;
+    }
+
+    function alternarBandera(i) {
+      const c = celdas[i];
+      if (c.abierta) return;
+      c.bandera = !c.bandera;
+      banderas += c.bandera ? 1 : -1;
+      pintar(i);
+      actualizarMarcador();
+    }
+
+    function abrir(inicio) {
+      const pila = [inicio];
+      while (pila.length) {
+        const j = pila.pop();
+        const c = celdas[j];
+        if (c.abierta || c.bandera) continue;
+        c.abierta = true;
+        abiertas++;
+        pintar(j);
+        if (c.vecinas === 0) pila.push(...vecinos(j));
+      }
+    }
+
+    function perder(i) {
+      terminado = true;
+      clearInterval(reloj);
+      celdas[i].explotada = true;
+      for (let k = 0; k < celdas.length; k++) pintar(k);
+      mensajeEl.textContent = "Has pisado una mina. Pulsa Reiniciar para volver a jugar.";
+    }
+
+    function ganar() {
+      terminado = true;
+      clearInterval(reloj);
+      celdas.forEach((c, k) => {
+        if (c.mina) c.bandera = true;
+        pintar(k);
+      });
+      banderas = MINAS;
+      actualizarMarcador();
+      mensajeEl.textContent = "¡Has ganado en " + segundos + " segundos!";
+    }
+
+    function pulsar(i, bandera) {
+      if (terminado) return;
+
+      if (bandera || modoBandera) {
+        alternarBandera(i);
+        return;
+      }
+
+      const c = celdas[i];
+      if (c.abierta || c.bandera) return;
+
+      if (primera) {
+        colocarMinas(i);
+        primera = false;
+        mensajeEl.textContent = "";
+        reloj = setInterval(() => {
+          segundos++;
+          actualizarMarcador();
+        }, 1000);
+      }
+
+      if (c.mina) {
+        perder(i);
+        return;
+      }
+
+      abrir(i);
+
+      if (abiertas === FILAS * COLS - MINAS) ganar();
+    }
+
+    function reiniciar() {
+      clearInterval(reloj);
+      celdas = Array.from({ length: FILAS * COLS }, () => ({
+        mina: false,
+        abierta: false,
+        bandera: false,
+        explotada: false,
+        vecinas: 0
+      }));
+      primera = true;
+      terminado = false;
+      abiertas = 0;
+      banderas = 0;
+      segundos = 0;
+      mensajeEl.textContent = "Abre cualquier casilla para empezar";
+      actualizarMarcador();
+      botones.forEach((_, i) => pintar(i));
+    }
+
+    botonReiniciar.addEventListener("click", reiniciar);
+
+    botonModo.addEventListener("click", () => {
+      modoBandera = !modoBandera;
+      botonModo.textContent = "Modo bandera: " + (modoBandera ? "sí" : "no");
+      botonModo.classList.toggle("activo", modoBandera);
+    });
+
+    modoBandera = false;
+    crearTablero();
+    reiniciar();
+  </script>
+
+</body>
+</html>
