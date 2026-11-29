@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Serpiente</title>
+  <style>
+    :root {
+      --fondo: #eef1f6;
+      --tinta: #14213d;
+      --suave: #4a5775;
+      --cuadro: #ffffff;
+      --borde: #c9d2e3;
+      --acento: #2f5bff;
+      --acento-oscuro: #1d3fc4;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--tinta);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      line-height: 1.6;
+    }
+
+    .volver {
+      display: inline-block;
+      margin: 24px 24px 0;
+      color: var(--acento);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .volver:hover { text-decoration: underline; }
+
+    header {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 32px 24px 24px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    main {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+      text-align: center;
+    }
+
+    #puntos {
+      margin: 0 0 12px;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: var(--cuadro);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+    }
+
+    #mensaje {
+      margin: 16px 0;
+      color: var(--suave);
+      min-height: 1.6em;
+    }
+
+    .boton {
+      border: 0;
+      cursor: pointer;
+      background: var(--acento);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      padding: 10px 28px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+
+    .boton:hover { background: var(--acento-oscuro); }
+
+    .boton:focus-visible {
+      outline: 3px solid var(--tinta);
+      outline-offset: 3px;
+    }
+  </style>
+</head>
+<body>
+
+  <a class="volver" href="index.html">Volver al inicio</a>
+
+  <header>
+    <h1>Serpiente</h1>
+  </header>
+
+  <main>
+    <p id="puntos">Puntos: 0</p>
+    <canvas id="tablero" width="400" height="400"></canvas>
+    <p id="mensaje"></p>
+    <button id="reiniciar" class="boton">Reiniciar</button>
+  </main>
+
+  <script>
+    const lienzo = document.getElementById("tablero");
+    const ctx = lienzo.getContext("2d");
+    const puntosEl = document.getElementById("puntos");
+    const mensajeEl = document.getElementById("mensaje");
+    const botonReiniciar = document.getElementById("reiniciar");
+
+    const TAM = 20;
+    const CASILLAS = lienzo.width / TAM;
+
+    const teclas = {
+      ArrowUp:    { x: 0,  y: -1 },
+      ArrowDown:  { x: 0,  y: 1 },
+      ArrowLeft:  { x: -1, y: 0 },
+      ArrowRight: { x: 1,  y: 0 }
+    };
+
+    let serpiente, direccion, siguiente, comida, puntos, terminado;
+
+    function colocarComida() {
+      do {
+        comida = {
+          x: Math.floor(Math.random() * CASILLAS),
+          y: Math.floor(Math.random() * CASILLAS)
+        };
+      } while (serpiente.some(p => p.x === comida.x && p.y === comida.y));
+    }
+
+    function reiniciar() {
+      serpiente = [{ x: 10, y: 10 }];
+      direccion = { x: 0, y: 0 };
+      siguiente = direccion;
+      puntos = 0;
+      terminado = false;
+      puntosEl.textContent = "Puntos: 0";
+      mensajeEl.textContent = "Pulsa una flecha para empezar";
+      colocarComida();
+      dibujar();
+    }
+
+    function dibujar() {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+
+      ctx.fillStyle = "#e0457b";
+      ctx.fillRect(comida.x * TAM + 2, comida.y * TAM + 2, TAM - 4, TAM - 4);
+
+      ctx.fillStyle = "#2f5bff";
+      serpiente.forEach(p => {
+        ctx.fillRect(p.x * TAM + 1, p.y * TAM + 1, TAM - 2, TAM - 2);
+      });
+    }
+
+    function avanzar() {
+      if (terminado || (siguiente.x === 0 && siguiente.y === 0)) return;
+
+      direccion = siguiente;
+      const cabeza = {
+        x: serpiente[0].x + direccion.x,
+        y: serpiente[0].y + direccion.y
+      };
+
+      const comeComida = cabeza.x === comida.x && cabeza.y === comida.y;
+      const cuerpo = comeComida ? serpiente : serpiente.slice(0, -1);
+
+      const chocaPared = cabeza.x < 0 || cabeza.y < 0 ||
+                         cabeza.x >= CASILLAS || cabeza.y >= CASILLAS;
+      const chocaCuerpo = cuerpo.some(p => p.x === cabeza.x && p.y === cabeza.y);
+
+      if (chocaPared || chocaCuerpo) {
+        terminado = true;
+        mensajeEl.textContent = "Fin del juego. Pulsa Enter para jugar otra vez.";
+        return;
+      }
+
+      serpiente.unshift(cabeza);
+
+      if (comeComida) {
+        puntos++;
+        puntosEl.textContent = "Puntos: " + puntos;
+        mensajeEl.textContent = "";
+        colocarComida();
+      } else {
+        serpiente.pop();
+      }
+
+      dibujar();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (teclas[e.key]) {
+        e.preventDefault();
+        const nueva = teclas[e.key];
+        const marchaAtras = serpiente.length > 1 &&
+                            nueva.x === -direccion.x && nueva.y === -direccion.y;
+        if (!marchaAtras && !terminado) {
+          siguiente = nueva;
+          mensajeEl.textContent = "";
+        }
+      } else if (e.key === "Enter" && terminado) {
+        reiniciar();
+      }
+    });
+
+    botonReiniciar.addEventListener("click", () => {
+      reiniciar();
+      botonReiniciar.blur();
+    });
+
+    setInterval(avanzar, 120);
+    reiniciar();
+  </script>
+
+</body>
+</html>
