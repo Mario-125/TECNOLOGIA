@@ -1,1 +1,593 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Come Cocos</title>
+  <style>
+    :root {
+      --fondo: #eef1f6;
+      --tinta: #14213d;
+      --suave: #4a5775;
+      --cuadro: #ffffff;
+      --borde: #c9d2e3;
+      --acento: #2f5bff;
+      --acento-oscuro: #1d3fc4;
+    }
 
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--tinta);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      line-height: 1.6;
+    }
+
+    header {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 48px 24px 24px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    main {
+      max-width: 504px;
+      margin: 0 auto;
+      padding: 0 24px 40px;
+      text-align: center;
+    }
+
+    #marcador {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: var(--cuadro);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+    }
+
+    #mensaje {
+      margin: 16px 0;
+      color: var(--suave);
+      min-height: 1.6em;
+    }
+
+    .ayuda {
+      margin: 0 0 16px;
+      color: var(--suave);
+      font-size: 0.9rem;
+    }
+
+    .boton {
+      border: 0;
+      cursor: pointer;
+      background: var(--acento);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      padding: 10px 28px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+
+    .boton:hover { background: var(--acento-oscuro); }
+
+    .boton:focus-visible {
+      outline: 3px solid var(--tinta);
+      outline-offset: 3px;
+    }
+
+    .atras {
+      text-align: center;
+      padding: 0 24px 48px;
+    }
+
+    .atras a {
+      color: var(--suave);
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+
+    .atras a:hover {
+      color: var(--acento);
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Come Cocos</h1>
+  </header>
+
+  <main>
+    <p id="marcador"></p>
+    <canvas id="tablero" width="456" height="504"></canvas>
+    <p id="mensaje"></p>
+    <p class="ayuda">Flechas: mover · Come todos los puntos · Las bolas grandes te dejan comer fantasmas</p>
+    <button id="reiniciar" class="boton">Reiniciar</button>
+  </main>
+
+  <footer class="atras">
+    <a href="pagina3.html">← Volver</a>
+  </footer>
+
+  <script>
+    const lienzo = document.getElementById("tablero");
+    const ctx = lienzo.getContext("2d");
+    const marcadorEl = document.getElementById("marcador");
+    const mensajeEl = document.getElementById("mensaje");
+    const botonReiniciar = document.getElementById("reiniciar");
+
+    const TAM = 24;
+    const COLS = 19;
+    const FILAS = 21;
+
+    /* # pared · . punto · o bola grande · P inicio · G casa de fantasmas · - puerta */
+    const MAPA = [
+      "###################",
+      "#........#........#",
+      "#o##.###.#.###.##o#",
+      "#.................#",
+      "#.##.#.#####.#.##.#",
+      "#....#...#...#....#",
+      "####.### # ###.####",
+      "   #.#       #.#   ",
+      "####.# ##-## #.####",
+      "    .  #GGG#  .    ",
+      "####.# ##### #.####",
+      "   #.#       #.#   ",
+      "####.# ##### #.####",
+      "#........#........#",
+      "#.##.###.#.###.##.#",
+      "#o.#.....P.....#.o#",
+      "##.#.#.#####.#.#.##",
+      "#....#...#...#....#",
+      "#.######.#.######.#",
+      "#.................#",
+      "###################"
+    ];
+
+    /* Los 6 niveles: cada uno con más fantasmas, más rápidos y más listos */
+    const NIVELES = [
+      { fantasmas: 2, velFan: 300, persecucion: 0.25, asustado: 8000 },
+      { fantasmas: 2, velFan: 270, persecucion: 0.40, asustado: 7000 },
+      { fantasmas: 3, velFan: 250, persecucion: 0.50, asustado: 6000 },
+      { fantasmas: 3, velFan: 230, persecucion: 0.65, asustado: 5000 },
+      { fantasmas: 4, velFan: 210, persecucion: 0.80, asustado: 4000 },
+      { fantasmas: 4, velFan: 190, persecucion: 0.90, asustado: 3000 }
+    ];
+
+    const VEL_PAC = 170;
+    const COLORES = ["#d84a4a", "#e87aa8", "#2f9fd8", "#e8782f"];
+    const EXTRAS = [0.1, 0, -0.1, -0.2];
+    const CASA = [[8, 9], [9, 9], [10, 9]];
+
+    const TECLAS = {
+      ArrowUp:    { dx: 0,  dy: -1 },
+      ArrowDown:  { dx: 0,  dy: 1 },
+      ArrowLeft:  { dx: -1, dy: 0 },
+      ArrowRight: { dx: 1,  dy: 0 }
+    };
+
+    let mapa, pac, fantasmas;
+    let nivel, puntos, vidas, restantes, asustado;
+    let empezado, terminado, pausa;
+    let accPac = 0, accFan = 0, ultimo = 0;
+    let inicioX = 0, inicioY = 0;
+    let temporizador;
+
+    function celda(x, y) {
+      if (y < 0 || y >= FILAS) return "#";
+      return mapa[y][(x + COLS) % COLS];
+    }
+
+    function libreParaPac(x, y) {
+      const c = celda(x, y);
+      return c !== "#" && c !== "-" && c !== "G";
+    }
+
+    function libreParaFantasma(x, y) {
+      const c = celda(x, y);
+      return c !== "#" && c !== "-" && c !== "G";
+    }
+
+    function mostrar(texto) {
+      mensajeEl.textContent = texto;
+    }
+
+    function actualizarMarcador() {
+      marcadorEl.textContent =
+        "Nivel " + (nivel + 1) + " de " + NIVELES.length +
+        " · Puntos: " + puntos + " · Vidas: " + vidas;
+    }
+
+    function colocarPersonajes() {
+      pac = {
+        x: inicioX, y: inicioY,
+        dx: 0, dy: 0,
+        sig: { dx: 0, dy: 0 },
+        mira: { dx: 1, dy: 0 },
+        boca: true
+      };
+
+      fantasmas = [];
+      for (let i = 0; i < NIVELES[nivel].fantasmas; i++) {
+        if (i === 0) {
+          fantasmas.push({
+            x: 9, y: 7,
+            dx: Math.random() < 0.5 ? -1 : 1, dy: 0,
+            color: COLORES[0], extra: EXTRAS[0],
+            estado: "libre", espera: 0
+          });
+        } else {
+          fantasmas.push({
+            x: CASA[i - 1][0], y: CASA[i - 1][1],
+            dx: 0, dy: 0,
+            color: COLORES[i], extra: EXTRAS[i],
+            estado: "casa", espera: 10 * i
+          });
+        }
+      }
+
+      asustado = 0;
+      accPac = 0;
+      accFan = 0;
+    }
+
+    function cargarNivel() {
+      mapa = MAPA.map(fila => fila.split(""));
+      restantes = 0;
+      for (let y = 0; y < FILAS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          const c = mapa[y][x];
+          if (c === "P") {
+            inicioX = x;
+            inicioY = y;
+            mapa[y][x] = " ";
+          } else if (c === "." || c === "o") {
+            restantes++;
+          }
+        }
+      }
+      colocarPersonajes();
+    }
+
+    function reiniciarJuego() {
+      clearTimeout(temporizador);
+      nivel = 0;
+      puntos = 0;
+      vidas = 3;
+      terminado = false;
+      pausa = false;
+      empezado = false;
+      cargarNivel();
+      actualizarMarcador();
+      mostrar("Pulsa una flecha para empezar");
+    }
+
+    function perderVida() {
+      vidas--;
+      actualizarMarcador();
+      if (vidas <= 0) {
+        terminado = true;
+        mostrar("Fin del juego. Pulsa Enter para jugar otra vez.");
+        return;
+      }
+      empezado = false;
+      colocarPersonajes();
+      mostrar("Te han atrapado. Pulsa una flecha para continuar.");
+    }
+
+    function nivelSuperado() {
+      pausa = true;
+      if (nivel < NIVELES.length - 1) {
+        mostrar("¡Nivel superado! Pasando al nivel " + (nivel + 2) + "...");
+        temporizador = setTimeout(() => {
+          nivel++;
+          cargarNivel();
+          pausa = false;
+          empezado = false;
+          actualizarMarcador();
+          mostrar("Pulsa una flecha para empezar");
+        }, 2000);
+      } else {
+        terminado = true;
+        mostrar("¡Has completado los 6 niveles! Pulsa Enter para jugar otra vez.");
+      }
+    }
+
+    function asustar() {
+      asustado = NIVELES[nivel].asustado;
+      for (const g of fantasmas) {
+        if (g.estado === "libre") {
+          g.dx = -g.dx;
+          g.dy = -g.dy;
+        }
+      }
+    }
+
+    function comer() {
+      const c = mapa[pac.y][pac.x];
+      if (c === ".") {
+        mapa[pac.y][pac.x] = " ";
+        puntos += 10;
+        restantes--;
+      } else if (c === "o") {
+        mapa[pac.y][pac.x] = " ";
+        puntos += 50;
+        restantes--;
+        asustar();
+      } else {
+        return;
+      }
+      actualizarMarcador();
+      if (restantes === 0) nivelSuperado();
+    }
+
+    function colision() {
+      for (const g of fantasmas) {
+        if (g.estado === "casa") continue;
+        if (g.x === pac.x && g.y === pac.y) {
+          if (asustado > 0) {
+            puntos += 200;
+            g.x = 9;
+            g.y = 9;
+            g.estado = "casa";
+            g.espera = 6;
+            actualizarMarcador();
+          } else {
+            perderVida();
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function moverPac() {
+      if (libreParaPac(pac.x + pac.sig.dx, pac.y + pac.sig.dy)) {
+        pac.dx = pac.sig.dx;
+        pac.dy = pac.sig.dy;
+      }
+      if (pac.dx === 0 && pac.dy === 0) return;
+
+      const nx = (pac.x + pac.dx + COLS) % COLS;
+      const ny = pac.y + pac.dy;
+
+      if (libreParaPac(nx, ny)) {
+        pac.x = nx;
+        pac.y = ny;
+        pac.mira = { dx: pac.dx, dy: pac.dy };
+        pac.boca = !pac.boca;
+        comer();
+        if (!terminado && !pausa) colision();
+      } else {
+        pac.dx = 0;
+        pac.dy = 0;
+      }
+    }
+
+    function mejorOpcion(opciones, g, acercar) {
+      let mejor = opciones[0];
+      let mejorValor = acercar ? Infinity : -Infinity;
+      for (const d of opciones) {
+        const nx = (g.x + d.dx + COLS) % COLS;
+        const ny = g.y + d.dy;
+        const dist = Math.abs(nx - pac.x) + Math.abs(ny - pac.y) + Math.random() * 0.5;
+        if (acercar ? dist < mejorValor : dist > mejorValor) {
+          mejorValor = dist;
+          mejor = d;
+        }
+      }
+      return mejor;
+    }
+
+    function elegirDireccion(g) {
+      const dirs = [
+        { dx: 1, dy: 0 }, { dx: -1, dy: 0 },
+        { dx: 0, dy: 1 }, { dx: 0, dy: -1 }
+      ];
+      let opciones = dirs.filter(d => libreParaFantasma(g.x + d.dx, g.y + d.dy));
+      const sinVuelta = opciones.filter(d => !(d.dx === -g.dx && d.dy === -g.dy));
+      if (sinVuelta.length) opciones = sinVuelta;
+      if (!opciones.length) return;
+
+      const azar = opciones[Math.floor(Math.random() * opciones.length)];
+      let elegida;
+
+      if (asustado > 0) {
+        elegida = Math.random() < 0.5 ? mejorOpcion(opciones, g, false) : azar;
+      } else {
+        const prob = Math.min(1, Math.max(0, NIVELES[nivel].persecucion + g.extra));
+        elegida = Math.random() < prob ? mejorOpcion(opciones, g, true) : azar;
+      }
+
+      g.dx = elegida.dx;
+      g.dy = elegida.dy;
+    }
+
+    function moverFantasmas() {
+      for (const g of fantasmas) {
+        if (g.estado === "casa") {
+          g.espera--;
+          if (g.espera <= 0) g.estado = "salir";
+          continue;
+        }
+
+        if (g.estado === "salir") {
+          if (g.x < 9) g.x++;
+          else if (g.x > 9) g.x--;
+          else if (g.y > 7) g.y--;
+
+          if (g.x === 9 && g.y === 7) {
+            g.estado = "libre";
+            g.dx = Math.random() < 0.5 ? -1 : 1;
+            g.dy = 0;
+          }
+        } else {
+          elegirDireccion(g);
+          g.x = (g.x + g.dx + COLS) % COLS;
+          g.y += g.dy;
+        }
+
+        if (colision()) return;
+      }
+    }
+
+    function circulo(cx, cy, r, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function dibujarPac() {
+      const cx = pac.x * TAM + TAM / 2;
+      const cy = pac.y * TAM + TAM / 2;
+      const r = TAM / 2 - 2;
+
+      let angulo = 0;
+      if (pac.mira.dx === -1) angulo = Math.PI;
+      else if (pac.mira.dy === 1) angulo = Math.PI / 2;
+      else if (pac.mira.dy === -1) angulo = -Math.PI / 2;
+
+      const abre = pac.boca ? 0.25 * Math.PI : 0.03 * Math.PI;
+
+      ctx.fillStyle = "#e8b923";
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, angulo + abre, angulo + 2 * Math.PI - abre);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function dibujarFantasma(g) {
+      const cx = g.x * TAM + TAM / 2;
+      const cy = g.y * TAM + TAM / 2;
+      const r = TAM / 2 - 2;
+      const asusta = asustado > 0 && g.estado !== "casa";
+
+      let color = g.color;
+      if (asusta) {
+        const parpadeo = asustado < 2000 && Math.floor(asustado / 250) % 2 === 0;
+        color = parpadeo ? "#ffffff" : "#2f5bff";
+      }
+
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 1, r, Math.PI, 0);
+      ctx.lineTo(cx + r, cy + r);
+      const w = (2 * r) / 3;
+      for (let i = 0; i < 3; i++) {
+        ctx.lineTo(cx + r - w * i - w / 2, cy + r - 4);
+        ctx.lineTo(cx + r - w * (i + 1), cy + r);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      if (asusta) {
+        circulo(cx - r * 0.38, cy - 3, r * 0.15, "#14213d");
+        circulo(cx + r * 0.38, cy - 3, r * 0.15, "#14213d");
+      } else {
+        for (const s of [-1, 1]) {
+          circulo(cx + s * r * 0.38, cy - 3, r * 0.3, "#ffffff");
+          circulo(cx + s * r * 0.38 + g.dx * 2, cy - 3 + g.dy * 2, r * 0.14, "#14213d");
+        }
+      }
+    }
+
+    function dibujar() {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+
+      for (let y = 0; y < FILAS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          const c = mapa[y][x];
+          const px = x * TAM;
+          const py = y * TAM;
+          if (c === "#") {
+            ctx.fillStyle = "#14213d";
+            ctx.fillRect(px, py, TAM, TAM);
+          } else if (c === ".") {
+            circulo(px + TAM / 2, py + TAM / 2, 2.5, "#4a5775");
+          } else if (c === "o") {
+            circulo(px + TAM / 2, py + TAM / 2, 6, "#e8b923");
+          } else if (c === "-") {
+            ctx.fillStyle = "#e87aa8";
+            ctx.fillRect(px, py + TAM / 2 - 2, TAM, 4);
+          }
+        }
+      }
+
+      dibujarPac();
+      for (const g of fantasmas) dibujarFantasma(g);
+    }
+
+    function bucle(tiempo) {
+      const dt = Math.min(tiempo - ultimo, 100);
+      ultimo = tiempo;
+
+      if (empezado && !terminado && !pausa) {
+        accPac += dt;
+        accFan += dt;
+        if (asustado > 0) asustado = Math.max(0, asustado - dt);
+
+        while (empezado && !terminado && !pausa && accPac >= VEL_PAC) {
+          accPac -= VEL_PAC;
+          moverPac();
+        }
+
+        const velFan = NIVELES[nivel].velFan * (asustado > 0 ? 1.6 : 1);
+        while (empezado && !terminado && !pausa && accFan >= velFan) {
+          accFan -= velFan;
+          moverFantasmas();
+        }
+      }
+
+      dibujar();
+      requestAnimationFrame(bucle);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (TECLAS[e.key]) {
+        e.preventDefault();
+        if (terminado || pausa) return;
+        pac.sig = TECLAS[e.key];
+        if (!empezado) {
+          empezado = true;
+          mostrar("");
+        }
+      } else if (e.key === "Enter" && terminado) {
+        reiniciarJuego();
+      }
+    });
+
+    botonReiniciar.addEventListener("click", () => {
+      reiniciarJuego();
+      botonReiniciar.blur();
+    });
+
+    reiniciarJuego();
+    requestAnimationFrame(bucle);
+  </script>
+
+</body>
+</html>
