@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis trofeos</title>
+  <style>
+    :root {
+      --fondo: #eef1f6;
+      --tinta: #14213d;
+      --suave: #4a5775;
+      --cuadro: #ffffff;
+      --borde: #c9d2e3;
+      --acento: #2f5bff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--tinta);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      line-height: 1.6;
+    }
+
+    header {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 72px 24px 40px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    #contador {
+      margin: 8px 0 0;
+      color: var(--suave);
+      font-weight: 600;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 24px;
+    }
+
+    .cuadro {
+      grid-column: span 2;
+      background: var(--cuadro);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+
+    .cuadro:nth-child(4) { grid-column: 2 / span 2; }
+    .cuadro:nth-child(5) { grid-column: 4 / span 2; }
+
+    .copa {
+      font-size: 3.5rem;
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+
+    .cuadro h2 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+    }
+
+    .cuadro p {
+      margin: 0;
+      color: var(--suave);
+    }
+
+    .estado {
+      margin-top: 12px !important;
+      font-weight: 600;
+    }
+
+    .conseguido .estado { color: #3aa655; }
+
+    .bloqueado .copa {
+      filter: grayscale(1);
+      opacity: 0.3;
+    }
+
+    .atras {
+      text-align: center;
+      padding: 0 24px 48px;
+    }
+
+    .atras a,
+    .atras button {
+      color: var(--suave);
+      font: inherit;
+      font-size: 0.9rem;
+      text-decoration: none;
+      background: none;
+      border: 0;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .atras a:hover,
+    .atras button:hover {
+      color: var(--acento);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: repeat(2, 1fr); }
+      .cuadro,
+      .cuadro:nth-child(4),
+      .cuadro:nth-child(5) { grid-column: auto; }
+    }
+
+    @media (max-width: 600px) {
+      main { grid-template-columns: 1fr; }
+      header { padding-top: 48px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Mis trofeos</h1>
+    <p id="contador"></p>
+  </header>
+
+  <main id="vitrina"></main>
+
+  <footer class="atras">
+    <a href="pagina3.html">← Volver</a>
+    &nbsp;·&nbsp;
+    <button id="borrar">Borrar trofeos</button>
+  </footer>
+
+  <script src="trofeos.js"></script>
+  <script>
+    const JUEGOS = [
+      { nombre: "Serpiente",  meta: "Consigue 15 puntos" },
+      { nombre: "Tetris",     meta: "Llega al nivel 3" },
+      { nombre: "Buscaminas", meta: "Supera los 6 niveles" },
+      { nombre: "Come Cocos", meta: "Supera los 6 niveles" },
+      { nombre: "Juego 5",    meta: "Próximamente" }
+    ];
+
+    function pintar() {
+      const conseguidos = leerTrofeos();
+      const vitrina = document.getElementById("vitrina");
+      vitrina.innerHTML = "";
+
+      JUEGOS.forEach((juego, i) => {
+        const tiene = conseguidos.includes(i + 1);
+        const caja = document.createElement("div");
+        caja.className = "cuadro " + (tiene ? "conseguido" : "bloqueado");
+        caja.innerHTML =
+          '<div class="copa">🏆</div>' +
+          "<h2>" + juego.nombre + "</h2>" +
+          "<p>" + juego.meta + "</p>" +
+          '<p class="estado">' + (tiene ? "¡Conseguido!" : "Por conseguir") + "</p>";
+        vitrina.appendChild(caja);
+      });
+
+      document.getElementById("contador").textContent =
+        conseguidos.length + " de " + JUEGOS.length + " trofeos";
+    }
+
+    document.getElementById("borrar").addEventListener("click", () => {
+      if (confirm("¿Seguro que quieres borrar todos tus trofeos?")) {
+        try { localStorage.removeItem(CLAVE_TROFEOS); } catch (e) {}
+        pintar();
+      }
+    });
+
+    pintar();
+  </script>
+
+</body>
+</html>
