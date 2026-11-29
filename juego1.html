@@ -113,7 +113,7 @@
     <p id="mensaje"></p>
     <button id="reiniciar" class="boton">Reiniciar</button>
   </main>
-
+<script src="trofeos.js"></script>
   <script>
     const lienzo = document.getElementById("tablero");
     const ctx = lienzo.getContext("2d");
@@ -194,6 +194,7 @@
       if (comeComida) {
         puntos++;
         puntosEl.textContent = "Puntos: " + puntos;
+        (puntos === 15) darTrofeo(1);
         mensajeEl.textContent = "";
         colocarComida();
       } else {
