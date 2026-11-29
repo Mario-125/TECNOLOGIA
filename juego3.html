@@ -82,6 +82,7 @@
       font-size: calc(var(--tam) * 0.55);
       line-height: 1;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     .celda:hover { background: #d0d9ea; }
@@ -184,7 +185,7 @@
       <div id="tablero"></div>
     </div>
     <p id="mensaje"></p>
-    <p class="ayuda">Clic izquierdo: abrir · Clic derecho: bandera · Cada nivel tiene una forma distinta</p>
+    <p class="ayuda">Clic izquierdo: abrir · Clic derecho: bandera · Doble clic en un número: abrir alrededor</p>
     <div class="botones">
       <button id="reiniciar" class="boton">Reiniciar nivel</button>
       <button id="modo" class="boton secundario">Modo bandera: no</button>
@@ -332,6 +333,7 @@
             e.preventDefault();
             pulsar(i, true);
           });
+          b.addEventListener("dblclick", () => abrirAlrededor(i));
           tableroEl.appendChild(b);
           botones.push(b);
         }
@@ -419,6 +421,29 @@
         pintar(j);
         if (c.vecinas === 0) pila.push(...vecinos(j));
       }
+    }
+
+    /* Doble clic en un número con todas sus banderas: abre su alrededor */
+    function abrirAlrededor(i) {
+      if (terminado) return;
+      const c = celdas[i];
+      if (!c.abierta || c.vecinas === 0) return;
+
+      const alrededor = vecinos(i);
+      const marcadas = alrededor.filter(v => celdas[v].bandera).length;
+      if (marcadas !== c.vecinas) return;
+
+      for (const v of alrededor) {
+        const vecina = celdas[v];
+        if (vecina.abierta || vecina.bandera) continue;
+        if (vecina.mina) {
+          perder(v);
+          return;
+        }
+        abrir(v);
+      }
+
+      if (abiertas === celdas.length - minasNivel()) ganar();
     }
 
     function perder(i) {
