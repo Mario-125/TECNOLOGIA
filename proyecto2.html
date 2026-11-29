@@ -1,1 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proyecto 2</title>
+  <style>
+    :root {
+      --fondo: #eef1f6;
+      --tinta: #14213d;
+      --suave: #4a5775;
+      --cuadro: #ffffff;
+      --borde: #c9d2e3;
+      --acento: #2f5bff;
+    }
 
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--tinta);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      line-height: 1.6;
+    }
+
+    .volver {
+      display: inline-block;
+      margin: 24px 24px 0;
+      color: var(--acento);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .volver:hover { text-decoration: underline; }
+
+    header {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 32px 24px 40px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+    }
+
+    .texto {
+      background: var(--cuadro);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 28px 24px;
+    }
+
+    .texto p {
+      margin: 0 0 1em;
+      color: var(--suave);
+      font-size: 1.1rem;
+    }
+
+    .texto p:last-child { margin-bottom: 0; }
+
+    img, video {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+    }
+
+    .video { grid-column: 1 / -1; }
+
+    @media (max-width: 760px) {
+      main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <a class="volver" href="pagina2.html">Volver a proyectos</a>
+
+  <header>
+    <h1>Título del proyecto 2</h1>
+  </header>
+
+  <main>
+    <div class="texto">
+      <p>Aquí irá el primer texto del proyecto 2.</p>
+    </div>
+
+    <div class="texto">
+      <p>Aquí irá el segundo texto del proyecto 2.</p>
+    </div>
+
+    <img src="imagen2a.jpg" alt="Descripción de la primera imagen">
+
+    <img src="imagen2b.jpg" alt="Descripción de la segunda imagen">
+
+    <div class="video">
+      <video controls>
+        <source src="video2.mp4" type="video/mp4">
+        Tu navegador no puede reproducir este vídeo.
+      </video>
+    </div>
+  </main>
+
+</body>
+</html>
