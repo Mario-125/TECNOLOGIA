@@ -1,1 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tetris</title>
+  <style>
+    :root {
+      --fondo: #eef1f6;
+      --tinta: #14213d;
+      --suave: #4a5775;
+      --cuadro: #ffffff;
+      --borde: #c9d2e3;
+      --acento: #2f5bff;
+      --acento-oscuro: #1d3fc4;
+    }
 
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--tinta);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      line-height: 1.6;
+    }
+
+    header {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 48px 24px 24px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    main {
+      max-width: 340px;
+      margin: 0 auto;
+      padding: 0 24px 40px;
+      text-align: center;
+    }
+
+    #marcador {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: var(--cuadro);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+    }
+
+    #mensaje {
+      margin: 16px 0;
+      color: var(--suave);
+      min-height: 1.6em;
+    }
+
+    .ayuda {
+      margin: 0 0 16px;
+      color: var(--suave);
+      font-size: 0.9rem;
+    }
+
+    .boton {
+      border: 0;
+      cursor: pointer;
+      background: var(--acento);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      padding: 10px 28px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+
+    .boton:hover { background: var(--acento-oscuro); }
+
+    .boton:focus-visible {
+      outline: 3px solid var(--tinta);
+      outline-offset: 3px;
+    }
+
+    .atras {
+      text-align: center;
+      padding: 0 24px 48px;
+    }
+
+    .atras a {
+      color: var(--suave);
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+
+    .atras a:hover {
+      color: var(--acento);
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Tetris</h1>
+  </header>
+
+  <main>
+    <p id="marcador">Puntos: 0 · Líneas: 0 · Nivel: 1</p>
+    <canvas id="tablero" width="300" height="600"></canvas>
+    <p id="mensaje"></p>
+    <p class="ayuda">← → mover · ↑ girar · ↓ bajar · Espacio: caída rápida</p>
+    <button id="reiniciar" class="boton">Reiniciar</button>
+  </main>
+
+  <footer class="atras">
+    <a href="pagina3.html">← Volver</a>
+  </footer>
+
+  <script>
+    const lienzo = document.getElementById("tablero");
+    const ctx = lienzo.getContext("2d");
+    const marcadorEl = document.getElementById("marcador");
+    const mensajeEl = document.getElementById("mensaje");
+    const botonReiniciar = document.getElementById("reiniciar");
+
+    const COLS = 10;
+    const FILAS = 20;
+    const TAM = 30;
+
+    const FORMAS = {
+      I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+      O: [[1,1],[1,1]],
+      T: [[0,1,0],[1,1,1],[0,0,0]],
+      S: [[0,1,1],[1,1,0],[0,0,0]],
+      Z: [[1,1,0],[0,1,1],[0,0,0]],
+      J: [[1,0,0],[1,1,1],[0,0,0]],
+      L: [[0,0,1],[1,1,1],[0,0,0]]
+    };
+
+    const COLORES = {
+      I: "#2f9fd8", O: "#e8b923", T: "#8a4fd1", S: "#3aa655",
+      Z: "#d84a4a", J: "#2f5bff", L: "#e8782f"
+    };
+
+    let tablero, pieza, puntos, lineas, nivel, velocidad;
+    let terminado, empezado, acumulado = 0, ultimo = 0;
+
+    function colisiona(m, px, py) {
+      for (let y = 0; y < m.length; y++) {
+        for (let x = 0; x < m[y].length; x++) {
+          if (!m[y][x]) continue;
+          const nx = px + x;
+          const ny = py + y;
+          if (nx < 0 || nx >= COLS || ny >= FILAS) return true;
+          if (ny >= 0 && tablero[ny][nx]) return true;
+        }
+      }
+      return false;
+    }
+
+    function rotar(m) {
+      const n = m.length;
+      const r = m.map(f => f.slice());
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          r[x][n - 1 - y] = m[y][x];
+        }
+      }
+      return r;
+    }
+
+    function nuevaPieza() {
+      const tipos = Object.keys(FORMAS);
+      const tipo = tipos[Math.floor(Math.random() * tipos.length)];
+      const m = FORMAS[tipo].map(f => f.slice());
+      pieza = {
+        m: m,
+        color: COLORES[tipo],
+        x: Math.floor((COLS - m[0].length) / 2),
+        y: 0
+      };
+      if (colisiona(pieza.m, pieza.x, pieza.y)) {
+        terminado = true;
+        mensajeEl.textContent = "Fin del juego. Pulsa Enter para jugar otra vez.";
+      }
+    }
+
+    function actualizarMarcador() {
+      marcadorEl.textContent =
+        "Puntos: " + puntos + " · Líneas: " + lineas + " · Nivel: " + nivel;
+    }
+
+    function limpiarLineas() {
+      const restantes = tablero.filter(fila => fila.some(c => !c));
+      const n = FILAS - restantes.length;
+      if (n === 0) return;
+      while (restantes.length < FILAS) {
+        restantes.unshift(Array(COLS).fill(null));
+      }
+      tablero = restantes;
+      puntos += [0, 100, 300, 500, 800][n] * nivel;
+      lineas += n;
+      nivel = 1 + Math.floor(lineas / 10);
+      velocidad = Math.max(100, 800 - (nivel - 1) * 70);
+      actualizarMarcador();
+    }
+
+    function fijar() {
+      for (let y = 0; y < pieza.m.length; y++) {
+        for (let x = 0; x < pieza.m[y].length; x++) {
+          if (pieza.m[y][x]) {
+            tablero[pieza.y + y][pieza.x + x] = pieza.color;
+          }
+        }
+      }
+      limpiarLineas();
+      nuevaPieza();
+    }
+
+    function bajar() {
+      if (!colisiona(pieza.m, pieza.x, pieza.y + 1)) {
+        pieza.y++;
+      } else {
+        fijar();
+      }
+      acumulado = 0;
+    }
+
+    function caidaRapida() {
+      while (!colisiona(pieza.m, pieza.x, pieza.y + 1)) {
+        pieza.y++;
+      }
+      fijar();
+      acumulado = 0;
+    }
+
+    function mover(dx) {
+      if (!colisiona(pieza.m, pieza.x + dx, pieza.y)) {
+        pieza.x += dx;
+      }
+    }
+
+    function girar() {
+      const r = rotar(pieza.m);
+      for (const dx of [0, -1, 1, -2, 2]) {
+        if (!colisiona(r, pieza.x + dx, pieza.y)) {
+          pieza.m = r;
+          pieza.x += dx;
+          return;
+        }
+      }
+    }
+
+    function cuadrado(x, y, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x * TAM + 1, y * TAM + 1, TAM - 2, TAM - 2);
+    }
+
+    function dibujar() {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+
+      ctx.strokeStyle = "#e6ebf3";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < COLS; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * TAM + 0.5, 0);
+        ctx.lineTo(i * TAM + 0.5, lienzo.height);
+        ctx.stroke();
+      }
+      for (let i = 1; i < FILAS; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, i * TAM + 0.5);
+        ctx.lineTo(lienzo.width, i * TAM + 0.5);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y < FILAS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          if (tablero[y][x]) cuadrado(x, y, tablero[y][x]);
+        }
+      }
+
+      for (let y = 0; y < pieza.m.length; y++) {
+        for (let x = 0; x < pieza.m[y].length; x++) {
+          if (pieza.m[y][x]) cuadrado(pieza.x + x, pieza.y + y, pieza.color);
+        }
+      }
+    }
+
+    function reiniciar() {
+      tablero = Array.from({ length: FILAS }, () => Array(COLS).fill(null));
+      puntos = 0;
+      lineas = 0;
+      nivel = 1;
+      velocidad = 800;
+      terminado = false;
+      empezado = false;
+      acumulado = 0;
+      nuevaPieza();
+      actualizarMarcador();
+      mensajeEl.textContent = "Pulsa una flecha para empezar";
+      dibujar();
+    }
+
+    function bucle(tiempo) {
+      const dt = tiempo - ultimo;
+      ultimo = tiempo;
+      if (empezado && !terminado) {
+        acumulado += dt;
+        if (acumulado > velocidad) {
+          bajar();
+          dibujar();
+        }
+      }
+      requestAnimationFrame(bucle);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const controles = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "];
+      if (controles.includes(e.key)) e.preventDefault();
+
+      if (e.key === "Enter" && terminado) {
+        reiniciar();
+        return;
+      }
+      if (terminado || !controles.includes(e.key)) return;
+
+      if (!empezado) {
+        empezado = true;
+        mensajeEl.textContent = "";
+      }
+
+      if (e.key ===
