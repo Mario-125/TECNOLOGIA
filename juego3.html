@@ -1,1 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buscaminas</title>
+  <style>
+    :root {
+      --fondo: #eef1f6;
+      --tinta: #14213d;
+      --suave: #4a5775;
+      --cuadro: #ffffff;
+      --borde: #c9d2e3;
+      --acento: #2f5bff;
+      --acento-oscuro: #1d3fc4;
+    }
 
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--tinta);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      line-height: 1.6;
+    }
+
+    header {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 48px 24px 24px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    main {
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 0 24px 40px;
+      text-align: center;
+    }
+
+    #marcador {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    #tablero {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 3px;
+      padding: 6px;
+      background: var(--cuadro);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+    }
+
+    .celda {
+      aspect-ratio: 1;
+      padding: 0;
+      border: 1px solid var(--borde);
+      border-radius: 4px;
+      background: #dfe5f0;
+      color: var(--tinta);
+      font: inherit;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .celda:hover { background: #d0d9ea; }
+
+    .celda.abierta {
+      background: #ffffff;
+      cursor: default;
+    }
+
+    .celda.explota { background: #f5c2c2; }
+
+    .n1 { color: #2f5bff; }
+    .n2 { color: #3aa655; }
+    .n3 { color: #d84a4a; }
+    .n4 { color: #1d3fc4; }
+    .n5 { color: #8a2f2f; }
+    .n6 { color: #2f9fd8; }
+    .n7 { color: #14213d; }
+    .n8 { color: #4a5775; }
+
+    #mensaje {
+      margin: 16px 0;
+      color: var(--suave);
+      min-height: 1.6em;
+    }
+
+    .ayuda {
+      margin: 0 0 16px;
+      color: var(--suave);
+      font-size: 0.9rem;
+    }
+
+    .botones {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .boton {
+      border: 0;
+      cursor: pointer;
+      background: var(--acento);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      padding: 10px 24px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+
+    .boton:hover { background: var(--acento-oscuro); }
+
+    .boton.secundario {
+      background: var(--cuadro);
+      color: var(--tinta);
+      border: 1px solid var(--borde);
+    }
+
+    .boton.secundario:hover { background: #e3e9f4; }
+
+    .boton.secundario.activo {
+      background: var(--tinta);
+      color: #fff;
+      border-color: var(--tinta);
+    }
+
+    .boton:focus-visible,
+    .celda:focus-visible {
+      outline: 3px solid var(--tinta);
+      outline-offset: 2px;
+    }
+
+    .atras {
+      text-align: center;
+      padding: 0 24px 48px;
+    }
+
+    .atras a {
+      color: var(--suave);
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+
+    .atras a:hover {
+      color: var(--acento);
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Buscaminas</h1>
+  </header>
+
+  <main>
+    <p id="marcador">Minas: 10 · Tiempo: 0</p>
+    <div id="tablero"></div>
+    <p id="mensaje"></p>
+    <p class="ayuda">Clic izquierdo: abrir · Clic derecho: bandera</p>
+    <div class="botones">
+      <button id="reiniciar" class="boton">Reiniciar</button>
+      <button id="modo" class="boton secundario">Modo bandera: no</button>
+    </div>
+  </main>
+
+  <footer class="atras">
+    <a href="pagina3.html">← Volver</a>
+  </footer>
+
+  <script>
+    const FILAS = 9;
+    const COLS = 9;
+    const MINAS = 10;
+
+    const tableroEl = document.getElementById("tablero");
+    const marcadorEl = document.getElementById("marcador");
+    const mensajeEl = document.getElementById("mensaje");
+    const botonReiniciar = document.getElementById("reiniciar");
+    const botonModo = document.getElementById("modo");
+
+    let celdas, botones = [];
+    let primera, terminado, abiertas, banderas, modoBandera, segundos, reloj;
+
+    function crearTablero() {
+      tableroEl.innerHTML = "";
+      botones = [];
+      for (let i = 0; i < FILAS * COLS; i++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "celda";
+        b.setAttribute("aria-label", "Casilla");
+        b.addEventListener("click", () => pulsar(i, false));
+        b.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          pulsar(i, true);
+        });
+        tableroEl.appendChild(b);
+        botones.push(b);
+      }
+    }
+
+    function vecinos(i) {
+      const fila = Math.floor(i / COLS);
+      const col = i % COLS;
+      const lista = [];
+      for (let df = -1; df <= 1; df++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (df === 0 && dc === 0) continue;
+          const f = fila + df;
+          const c = col + dc;
+          if (f >= 0 && f < FILAS && c >= 0 && c < COLS) {
+            lista.push(f * COLS + c);
+          }
+        }
+      }
+      return lista;
+    }
+
+    function colocarMinas(seguro) {
+      const prohibidas = new Set([seguro, ...vecinos(seguro)]);
+      const candidatas = [];
+      for (let i = 0; i < FILAS * COLS; i++) {
+        if (!prohibidas.has(i)) candidatas.push(i);
+      }
+      for (let k = 0; k < MINAS; k++) {
+        const j = k + Math.floor(Math.random() * (candidatas.length - k));
+        [candidatas[k], candidatas[j]] = [candidatas[j], candidatas[k]];
+        celdas[candidatas[k]].mina = true;
+      }
+      for (let i = 0; i < celdas.length; i++) {
+        celdas[i].vecinas = vecinos(i).filter(v => celdas[v].mina).length;
+      }
+    }
+
+    function pintar(i) {
+      const c = celdas[i];
+      const b = botones[i];
+      b.className = "celda";
+      b.textContent = "";
+
+      if (c.mina && terminado && !c.bandera) {
+        b.classList.add("abierta");
+        b.textContent = "💣";
+        if (c.explotada) b.classList.add("explota");
+      } else if (c.abierta) {
+        b.classList.add("abierta");
+        if (c.vecinas > 0) {
+          b.textContent = c.vecinas;
+          b.classList.add("n" + c.vecinas);
+        }
+      } else if (c.bandera) {
+        b.textContent = "🚩";
+      }
+    }
+
+    function
