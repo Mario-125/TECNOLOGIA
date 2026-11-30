@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Snake</title>
+  <title>Serpiente</title>
   <style>
     :root {
       --fondo: #eef1f6;
@@ -26,20 +26,10 @@
       line-height: 1.6;
     }
 
-    .volver {
-      display: inline-block;
-      margin: 24px 24px 0;
-      color: var(--acento);
-      font-weight: 600;
-      text-decoration: none;
-    }
-
-    .volver:hover { text-decoration: underline; }
-
     header {
       max-width: 1000px;
       margin: 0 auto;
-      padding: 32px 24px 24px;
+      padding: 48px 24px 24px;
       text-align: center;
     }
 
@@ -54,7 +44,7 @@
     main {
       max-width: 440px;
       margin: 0 auto;
-      padding: 0 24px 80px;
+      padding: 0 24px 40px;
       text-align: center;
     }
 
@@ -79,6 +69,12 @@
       min-height: 1.6em;
     }
 
+    .ayuda {
+      margin: 0 0 16px;
+      color: var(--suave);
+      font-size: 0.9rem;
+    }
+
     .boton {
       border: 0;
       cursor: pointer;
@@ -97,11 +93,25 @@
       outline: 3px solid var(--tinta);
       outline-offset: 3px;
     }
+
+    .atras {
+      text-align: center;
+      padding: 0 24px 48px;
+    }
+
+    .atras a {
+      color: var(--suave);
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+
+    .atras a:hover {
+      color: var(--acento);
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
-
-  <a class="volver" href="index.html">Volver al inicio</a>
 
   <header>
     <h1>Serpiente</h1>
@@ -111,9 +121,15 @@
     <p id="puntos">Puntos: 0</p>
     <canvas id="tablero" width="400" height="400"></canvas>
     <p id="mensaje"></p>
+    <p class="ayuda">Consigue 15 puntos para ganar el trofeo 🏆</p>
     <button id="reiniciar" class="boton">Reiniciar</button>
   </main>
-<script src="trofeos.js"></script>
+
+  <footer class="atras">
+    <a href="pagina3.html">← Volver</a>
+  </footer>
+
+  <script src="trofeos.js"></script>
   <script>
     const lienzo = document.getElementById("tablero");
     const ctx = lienzo.getContext("2d");
@@ -194,7 +210,7 @@
       if (comeComida) {
         puntos++;
         puntosEl.textContent = "Puntos: " + puntos;
-        (puntos === 15) darTrofeo(1);
+        if (puntos === 3) darTrofeo(1);
         mensajeEl.textContent = "";
         colocarComida();
       } else {
