@@ -70,12 +70,13 @@
     }
 
     .ayuda {
-      margin: 0 0 16px;
+      margin: 0 0 8px;
       color: var(--suave);
       font-size: 0.9rem;
     }
 
     .boton {
+      margin-top: 8px;
       border: 0;
       cursor: pointer;
       background: var(--acento);
@@ -122,6 +123,7 @@
     <canvas id="tablero" width="300" height="600"></canvas>
     <p id="mensaje"></p>
     <p class="ayuda">← → mover · ↑ girar · ↓ bajar · Espacio: caída rápida</p>
+    <p class="ayuda">Llega al nivel 10 para ganar el trofeo 🏆</p>
     <button id="reiniciar" class="boton">Reiniciar</button>
   </main>
 
@@ -129,6 +131,7 @@
     <a href="pagina3.html">← Volver</a>
   </footer>
 
+  <script src="trofeos.js"></script>
   <script>
     const lienzo = document.getElementById("tablero");
     const ctx = lienzo.getContext("2d");
@@ -214,6 +217,7 @@
       puntos += [0, 100, 300, 500, 800][n] * nivel;
       lineas += n;
       nivel = 1 + Math.floor(lineas / 10);
+      if (nivel >= 10) darTrofeo(2);
       velocidad = Math.max(100, 800 - (nivel - 1) * 70);
       actualizarMarcador();
     }
