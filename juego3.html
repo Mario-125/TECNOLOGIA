@@ -110,7 +110,7 @@
     }
 
     .ayuda {
-      margin: 0 0 16px;
+      margin: 0 0 8px;
       color: var(--suave);
       font-size: 0.9rem;
     }
@@ -120,6 +120,7 @@
       gap: 12px;
       justify-content: center;
       flex-wrap: wrap;
+      margin-top: 16px;
     }
 
     .boton {
@@ -186,6 +187,7 @@
     </div>
     <p id="mensaje"></p>
     <p class="ayuda">Clic izquierdo: abrir · Clic derecho: bandera · Doble clic en un número: abrir alrededor</p>
+    <p class="ayuda">Supera los 6 niveles para ganar el trofeo 🏆</p>
     <div class="botones">
       <button id="reiniciar" class="boton">Reiniciar nivel</button>
       <button id="modo" class="boton secundario">Modo bandera: no</button>
@@ -196,6 +198,7 @@
     <a href="pagina3.html">← Volver</a>
   </footer>
 
+  <script src="trofeos.js"></script>
   <script>
     const NIVELES = [
       { celdas: 90,   minas: 11 },
@@ -473,6 +476,7 @@
         }, 2000);
       } else {
         completado = true;
+        darTrofeo(3);
         mensajeEl.textContent =
           "¡Has completado todos los niveles! Pulsa Reiniciar nivel para volver a empezar.";
       }
