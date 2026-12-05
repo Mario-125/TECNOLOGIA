@@ -174,7 +174,7 @@
     </div>
     <p id="mensaje"></p>
     <p class="ayuda">Repite la secuencia de colores · Tienes 3 vidas</p>
-    <p class="ayuda">Supera los 6 niveles para ganar el trofeo 🏆</p>
+    <p class="ayuda">Supera los 6 niveles: 🥇 oro con 3 vidas, 🥈 plata con 2 y 🥉 bronce con 1</p>
     <div class="botones">
       <button id="empezar" class="boton">Empezar</button>
       <button id="sonido" class="boton secundario">Sonido: sí</button>
@@ -309,8 +309,11 @@
         }, 2000);
       } else {
         turno = "quieto";
-        darTrofeo(5);
-        mostrar("¡Has completado los 6 niveles! Pulsa Reiniciar para jugar otra vez.");
+        const metal = vidas >= 3 ? "oro" : vidas === 2 ? "plata" : "bronce";
+        darTrofeo(5, metal);
+        mostrar("¡Has completado los 6 niveles con " + vidas +
+                (vidas === 1 ? " vida" : " vidas") +
+                "! Trofeo de " + metal + ". Pulsa Reiniciar para jugar otra vez.");
       }
     }
 
