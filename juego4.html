@@ -178,10 +178,14 @@
       { fantasmas: 4, velFan: 190, persecucion: 0.90, asustado: 3000 }
     ];
 
+    /* Función secreta: desde este nivel (4 = nivel 5) y los siguientes */
+    const NIVEL_SECRETO = 4;
+    const TIEMPO_PUERTA = 7000;
+
     const VEL_PAC = 170;
     const COLORES = ["#d84a4a", "#e87aa8", "#2f9fd8", "#e8782f"];
     const EXTRAS = [0.1, 0, -0.1, -0.2];
-    const CASA = [[8, 9], [9, 9], [10, 9]];
+    const CASA = [[8, 9], [10, 9], [8, 9]];
 
     const TECLAS = {
       ArrowUp:    { dx: 0,  dy: -1 },
@@ -192,6 +196,7 @@
 
     let mapa, pac, fantasmas;
     let nivel, puntos, vidas, restantes, asustado;
+    let puerta = 0, corazon = null;
     let empezado, terminado, pausa;
     let accPac = 0, accFan = 0, ultimo = 0;
     let inicioX = 0, inicioY = 0;
@@ -204,7 +209,13 @@
 
     function libreParaPac(x, y) {
       const c = celda(x, y);
-      return c !== "#" && c !== "-" && c !== "G";
+      if (c === "#") return false;
+      if (c === "-" || c === "G") {
+        if (nivel < NIVEL_SECRETO) return false;
+        const donde = celda(pac.x, pac.y);
+        return puerta > 0 || donde === "-" || donde === "G";
+      }
+      return true;
     }
 
     function libreParaFantasma(x, y) {
@@ -238,19 +249,20 @@
             x: 9, y: 7,
             dx: Math.random() < 0.5 ? -1 : 1, dy: 0,
             color: COLORES[0], extra: EXTRAS[0],
-            estado: "libre", espera: 0
+            estado: "libre", espera: 0, casaX: 8
           });
         } else {
           fantasmas.push({
             x: CASA[i - 1][0], y: CASA[i - 1][1],
             dx: 0, dy: 0,
             color: COLORES[i], extra: EXTRAS[i],
-            estado: "casa", espera: 10 * i
+            estado: "casa", espera: 10 * i, casaX: CASA[i - 1][0]
           });
         }
       }
 
       asustado = 0;
+      puerta = 0;
       accPac = 0;
       accFan = 0;
     }
@@ -270,6 +282,7 @@
           }
         }
       }
+      corazon = nivel >= NIVEL_SECRETO ? { x: 9, y: 9, activo: true } : null;
       colocarPersonajes();
     }
 
@@ -342,11 +355,24 @@
         puntos += 50;
         restantes--;
         asustar();
+        if (nivel >= NIVEL_SECRETO) puerta = TIEMPO_PUERTA;
       } else {
         return;
       }
       actualizarMarcador();
       if (restantes === 0) nivelSuperado();
+    }
+
+    function recogerCorazon() {
+      if (!corazon || !corazon.activo) return;
+      if (pac.x !== corazon.x || pac.y !== corazon.y) return;
+      corazon.activo = false;
+      vidas++;
+      actualizarMarcador();
+      mostrar("¡Vida extra encontrada! ❤");
+      setTimeout(() => {
+        if (mensajeEl.textContent.indexOf("Vida extra") !== -1) mostrar("");
+      }, 2500);
     }
 
     function colision() {
@@ -355,7 +381,7 @@
         if (g.x === pac.x && g.y === pac.y) {
           if (asustado > 0) {
             puntos += 200;
-            g.x = 9;
+            g.x = g.casaX;
             g.y = 9;
             g.estado = "casa";
             g.espera = 6;
@@ -385,6 +411,7 @@
         pac.mira = { dx: pac.dx, dy: pac.dy };
         pac.boca = !pac.boca;
         comer();
+        recogerCorazon();
         if (!terminado && !pausa) colision();
       } else {
         pac.dx = 0;
@@ -466,6 +493,15 @@
       ctx.fill();
     }
 
+    function dibujarCorazon(cx, cy, s) {
+      ctx.fillStyle = "#e0457b";
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + s * 0.9);
+      ctx.bezierCurveTo(cx - s * 1.6, cy - s * 0.1, cx - s * 0.7, cy - s * 1.2, cx, cy - s * 0.4);
+      ctx.bezierCurveTo(cx + s * 0.7, cy - s * 1.2, cx + s * 1.6, cy - s * 0.1, cx, cy + s * 0.9);
+      ctx.fill();
+    }
+
     function dibujarPac() {
       const cx = pac.x * TAM + TAM / 2;
       const cy = pac.y * TAM + TAM / 2;
@@ -525,6 +561,8 @@
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, lienzo.width, lienzo.height);
 
+      const puertaAbierta = nivel >= NIVEL_SECRETO && puerta > 0;
+
       for (let y = 0; y < FILAS; y++) {
         for (let x = 0; x < COLS; x++) {
           const c = mapa[y][x];
@@ -537,11 +575,15 @@
             circulo(px + TAM / 2, py + TAM / 2, 2.5, "#4a5775");
           } else if (c === "o") {
             circulo(px + TAM / 2, py + TAM / 2, 6, "#e8b923");
-          } else if (c === "-") {
+          } else if (c === "-" && !puertaAbierta) {
             ctx.fillStyle = "#e87aa8";
             ctx.fillRect(px, py + TAM / 2 - 2, TAM, 4);
           }
         }
+      }
+
+      if (corazon && corazon.activo && puertaAbierta) {
+        dibujarCorazon(corazon.x * TAM + TAM / 2, corazon.y * TAM + TAM / 2, 7);
       }
 
       dibujarPac();
@@ -556,6 +598,7 @@
         accPac += dt;
         accFan += dt;
         if (asustado > 0) asustado = Math.max(0, asustado - dt);
+        if (puerta > 0) puerta = Math.max(0, puerta - dt);
 
         while (empezado && !terminado && !pausa && accPac >= VEL_PAC) {
           accPac -= VEL_PAC;
