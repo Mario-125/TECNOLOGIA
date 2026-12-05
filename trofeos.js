@@ -1,4 +1,6 @@
 const CLAVE_TROFEOS = "trofeos-juegos";
+const CLAVE_METALES = "trofeos-metales";
+const ORDEN_METALES = ["bronce", "plata", "oro"];
 
 function leerTrofeos() {
   try {
@@ -9,20 +11,53 @@ function leerTrofeos() {
   }
 }
 
-function darTrofeo(numero) {
-  const lista = leerTrofeos();
-  if (lista.includes(numero)) return;
-  lista.push(numero);
+function leerMetales() {
   try {
-    localStorage.setItem(CLAVE_TROFEOS, JSON.stringify(lista));
-  } catch (e) {}
-  avisoTrofeo();
+    const metales = JSON.parse(localStorage.getItem(CLAVE_METALES));
+    return metales && typeof metales === "object" && !Array.isArray(metales) ? metales : {};
+  } catch (e) {
+    return {};
+  }
 }
 
-function avisoTrofeo() {
+function darTrofeo(numero, metal) {
+  const lista = leerTrofeos();
+  const metales = leerMetales();
+  let hayNovedad = false;
+
+  if (!lista.includes(numero)) {
+    lista.push(numero);
+    hayNovedad = true;
+    try {
+      localStorage.setItem(CLAVE_TROFEOS, JSON.stringify(lista));
+    } catch (e) {}
+  }
+
+  if (metal) {
+    const actual = ORDEN_METALES.indexOf(metales[numero]);
+    const nuevo = ORDEN_METALES.indexOf(metal);
+    if (nuevo > actual) {
+      metales[numero] = metal;
+      hayNovedad = true;
+      try {
+        localStorage.setItem(CLAVE_METALES, JSON.stringify(metales));
+      } catch (e) {}
+    }
+  }
+
+  if (hayNovedad) avisoTrofeo(metal);
+}
+
+function avisoTrofeo(metal) {
+  const iconos = { bronce: "🥉", plata: "🥈", oro: "🥇" };
+  const icono = iconos[metal] || "🏆";
+  const texto = metal
+    ? "¡Trofeo de " + metal + " conseguido!"
+    : "¡Trofeo conseguido!";
+
   const aviso = document.createElement("a");
   aviso.href = "trofeos.html";
-  aviso.textContent = "🏆 ¡Trofeo conseguido! Ver mis trofeos";
+  aviso.textContent = icono + " " + texto + " Ver mis trofeos";
   aviso.style.cssText =
     "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);" +
     "background:#14213d;color:#fff;padding:12px 20px;border-radius:6px;" +
