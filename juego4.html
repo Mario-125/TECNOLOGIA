@@ -123,7 +123,7 @@
     <canvas id="tablero" width="456" height="504"></canvas>
     <p id="mensaje"></p>
     <p class="ayuda">Flechas: mover · Come todos los puntos · Las bolas grandes te dejan comer fantasmas</p>
-    <p class="ayuda">Supera los 6 niveles para ganar el trofeo 🏆</p>
+    <p class="ayuda">Supera los 6 niveles: 🥇 oro con 3 vidas, 🥈 plata con 2 y 🥉 bronce con 1</p>
     <button id="reiniciar" class="boton">Reiniciar</button>
   </main>
 
@@ -313,8 +313,11 @@
         }, 2000);
       } else {
         terminado = true;
-        darTrofeo(4);
-        mostrar("¡Has completado los 6 niveles! Pulsa Enter para jugar otra vez.");
+        const metal = vidas >= 3 ? "oro" : vidas === 2 ? "plata" : "bronce";
+        darTrofeo(4, metal);
+        mostrar("¡Has completado los 6 niveles con " + vidas +
+                (vidas === 1 ? " vida" : " vidas") +
+                "! Trofeo de " + metal + ". Pulsa Enter para jugar otra vez.");
       }
     }
 
