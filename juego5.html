@@ -1,1 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simon Dice</title>
+  <style>
+    :root {
+      --fondo: #eef1f6;
+      --tinta: #14213d;
+      --suave: #4a5775;
+      --cuadro: #ffffff;
+      --borde: #c9d2e3;
+      --acento: #2f5bff;
+      --acento-oscuro: #1d3fc4;
+    }
 
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--fondo);
+      color: var(--tinta);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      line-height: 1.6;
+    }
+
+    header {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 48px 24px 24px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    main {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 0 24px 40px;
+      text-align: center;
+    }
+
+    #marcador {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    #tablero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      padding: 12px;
+      background: var(--cuadro);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+
+    #tablero.error { background: #f5c2c2; }
+
+    .pad {
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 12px;
+      cursor: pointer;
+      opacity: 0.5;
+      transition: opacity 0.08s, transform 0.08s;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .pad.verde    { background: #3aa655; }
+    .pad.rojo     { background: #d84a4a; }
+    .pad.amarillo { background: #e8b923; }
+    .pad.azul     { background: #2f5bff; }
+
+    .pad.encendido {
+      opacity: 1;
+      transform: scale(0.97);
+    }
+
+    .pad:focus-visible {
+      outline: 3px solid var(--tinta);
+      outline-offset: 2px;
+    }
+
+    #mensaje {
+      margin: 16px 0;
+      color: var(--suave);
+      min-height: 1.6em;
+    }
+
+    .ayuda {
+      margin: 0 0 8px;
+      color: var(--suave);
+      font-size: 0.9rem;
+    }
+
+    .botones {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .boton {
+      border: 0;
+      cursor: pointer;
+      background: var(--acento);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      padding: 10px 24px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+
+    .boton:hover { background: var(--acento-oscuro); }
+
+    .boton.secundario {
+      background: var(--cuadro);
+      color: var(--tinta);
+      border: 1px solid var(--borde);
+    }
+
+    .boton.secundario:hover { background: #e3e9f4; }
+
+    .boton:focus-visible {
+      outline: 3px solid var(--tinta);
+      outline-offset: 3px;
+    }
+
+    .atras {
+      text-align: center;
+      padding: 0 24px 48px;
+    }
+
+    .atras a {
+      color: var(--suave);
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+
+    .atras a:hover {
+      color: var(--acento);
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Simon Dice</h1>
+  </header>
+
+  <main>
+    <p id="marcador"></p>
+    <div id="tablero">
+      <button class="pad verde" aria-label="Verde"></button>
+      <button class="pad rojo" aria-label="Rojo"></button>
+      <button class="pad amarillo" aria-label="Amarillo"></button>
+      <button class="pad azul" aria-label="Azul"></button>
+    </div>
+    <p id="mensaje"></p>
+    <p class="ayuda">Repite la secuencia de colores · Tienes 3 vidas</p>
+    <p class="ayuda">Supera los 6 niveles para ganar el trofeo 🏆</p>
+    <div class="botones">
+      <button id="empezar" class="boton">Empezar</button>
+      <button id="sonido" class="boton secundario">Sonido: sí</button>
+    </div>
+  </main>
+
+  <footer class="atras">
+    <a href="pagina3.html">← Volver</a>
+  </footer>
+
+  <script src="trofeos.js"></script>
+  <script>
+    /* Cada nivel: longitud que hay que alcanzar y rapidez de la secuencia */
+    const NIVELES = [
+      { objetivo: 4,  paso: 600, pausa: 250 },
+      { objetivo: 6,  paso: 500, pausa: 200 },
+      { objetivo: 8,  paso: 420, pausa: 160 },
+      { objetivo: 10, paso: 340, pausa: 130 },
+      { objetivo: 12, paso: 280, pausa: 100 },
+      { objetivo: 14, paso: 220, pausa: 80 }
+    ];
+
+    const FRECUENCIAS = [415, 310, 252, 209];
+
+    const tableroEl = document.getElementById("tablero");
+    const pads = Array.from(document.querySelectorAll(".pad"));
+    const marcadorEl = document.getElementById("marcador");
+    const mensajeEl = document.getElementById("mensaje");
+    const botonEmpezar = document.getElementById("empezar");
+    const botonSonido = document.getElementById("sonido");
+
+    let nivel = 0, vidas = 3;
+    let secuencia = [], posicion = 0;
+    let turno = "quieto";      /* quieto · pc · jugador · espera */
+    let partida = 0;           /* sirve para cancelar lo que quedó pendiente */
+    let sonidoActivo = true;
+    let audioCtx = null;
+
+    const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    function mostrar(texto) {
+      mensajeEl.textContent = texto;
+    }
+
+    function actualizarMarcador() {
+      marcadorEl.textContent =
+        "Nivel " + (nivel + 1) + " de " + NIVELES.length +
+        " · Secuencia: " + secuencia.length + "/" + NIVELES[nivel].objetivo +
+        " · Vidas: " + vidas;
+    }
+
+    function contexto() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function sonar(frecuencia, ms, tipo, volumen) {
+      if (!sonidoActivo) return;
+      try {
+        const ac = contexto();
+        const osc = ac.createOscillator();
+        const gan = ac.createGain();
+        const ahora = ac.currentTime;
+        osc.type = tipo;
+        osc.frequency.value = frecuencia;
+        gan.gain.setValueAtTime(volumen, ahora);
+        gan.gain.exponentialRampToValueAtTime(0.001, ahora + ms / 1000);
+        osc.connect(gan);
+        gan.connect(ac.destination);
+        osc.start(ahora);
+        osc.stop(ahora + ms / 1000);
+      } catch (e) {}
+    }
+
+    function iluminar(i, ms) {
+      pads[i].classList.add("encendido");
+      sonar(FRECUENCIAS[i], ms, "sine", 0.2);
+      return espera(ms).then(() => pads[i].classList.remove("encendido"));
+    }
+
+    function colorAlAzar() {
+      return Math.floor(Math.random() * 4);
+    }
+
+    async function reproducirSecuencia() {
+      const mia = partida;
+      turno = "pc";
+      mostrar("Mira la secuencia...");
+      await espera(700);
+
+      const ritmo = NIVELES[nivel];
+      for (const i of secuencia) {
+        if (mia !== partida) return;
+        await iluminar(i, ritmo.paso);
+        if (mia !== partida) return;
+        await espera(ritmo.pausa);
+      }
+
+      if (mia !== partida) return;
+      posicion = 0;
+      turno = "jugador";
+      mostrar("Tu turno");
+    }
+
+    function empezarNivel() {
+      secuencia = [colorAlAzar()];
+      posicion = 0;
+      actualizarMarcador();
+      reproducirSecuencia();
+    }
+
+    function nuevaPartida() {
+      partida++;
+      nivel = 0;
+      vidas = 3;
+      botonEmpezar.textContent = "Reiniciar";
+      empezarNivel();
+    }
+
+    function superarNivel() {
+      turno = "espera";
+      if (nivel < NIVELES.length - 1) {
+        mostrar("¡Nivel superado! Pasando al nivel " + (nivel + 2) + "...");
+        const mia = partida;
+        setTimeout(() => {
+          if (mia !== partida) return;
+          nivel++;
+          empezarNivel();
+        }, 2000);
+      } else {
+        turno = "quieto";
+        darTrofeo(5);
+        mostrar("¡Has completado los 6 niveles! Pulsa Reiniciar para jugar otra vez.");
+      }
+    }
+
+    function fallar() {
+      turno = "espera";
+      vidas--;
+      sonar(110, 450, "sawtooth", 0.2);
+      tableroEl.classList.add("error");
+      setTimeout(() => tableroEl.classList.remove("error"), 500);
+      actualizarMarcador();
+
+      if (vidas <= 0) {
+        turno = "quieto";
+        mostrar("Fin del juego. Pulsa Reiniciar para jugar otra vez.");
+        return;
+      }
+
+      mostrar("¡Fallaste! Te quedan " + vidas + (vidas === 1 ? " vida" : " vidas") + ". Mira otra vez la secuencia.");
+      const mia = partida;
+      setTimeout(() => {
+        if (mia === partida) reproducirSecuencia();
+      }, 1500);
+    }
+
+    function pulsar(i) {
+      if (turno !== "jugador") return;
+
+      if (secuencia[posicion] !== i) {
+        fallar();
+        return;
+      }
+
+      iluminar(i, 220);
+      posicion++;
+
+      if (posicion === secuencia.length) {
+        turno = "espera";
+        if (secuencia.length >= NIVELES[nivel].objetivo) {
+          superarNivel();
+        } else {
+          secuencia.push(colorAlAzar());
+          actualizarMarcador();
+          mostrar("¡Bien!");
+          const mia = partida;
+          setTimeout(() => {
+            if (mia === partida) reproducirSecuencia();
+          }, 900);
+        }
+      }
+    }
+
+    pads.forEach((pad, i) => {
+      pad.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        pulsar(i);
+      });
+      /* Para poder jugar también con el teclado (Tab + Enter) */
+      pad.addEventListener("click", (e) => {
+        if (e.detail === 0) pulsar(i);
+      });
+    });
+
+    botonEmpezar.addEventListener("click", () => {
+      nuevaPartida();
+      botonEmpezar.blur();
+    });
+
+    botonSonido.addEventListener("click", () => {
+      sonidoActivo = !sonidoActivo;
+      botonSonido.textContent = "Sonido: " + (sonidoActivo ? "sí" : "no");
+    });
+
+    marcadorEl.textContent = "Nivel 1 de " + NIVELES.length + " · Vidas: 3";
+    mostrar("Pulsa Empezar");
+  </script>
+
+</body>
+</html>
