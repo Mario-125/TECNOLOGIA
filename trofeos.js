@@ -1,6 +1,6 @@
 const CLAVE_TROFEOS = "trofeos-juegos";
 const CLAVE_METALES = "trofeos-metales";
-const ORDEN_METALES = ["bronce", "plata", "oro"];
+const ORDEN_METALES = ["bronce", "plata", "oro", "arcoiris"];
 
 function leerTrofeos() {
   try {
@@ -49,10 +49,11 @@ function darTrofeo(numero, metal) {
 }
 
 function avisoTrofeo(metal) {
-  const iconos = { bronce: "🥉", plata: "🥈", oro: "🥇" };
+  const iconos = { bronce: "🥉", plata: "🥈", oro: "🥇", arcoiris: "🌈" };
+  const nombres = { arcoiris: "arcoíris" };
   const icono = iconos[metal] || "🏆";
   const texto = metal
-    ? "¡Trofeo de " + metal + " conseguido!"
+    ? "¡Trofeo de " + (nombres[metal] || metal) + " conseguido!"
     : "¡Trofeo conseguido!";
 
   const aviso = document.createElement("a");
