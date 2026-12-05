@@ -152,24 +152,36 @@
       { nombre: "Serpiente",  meta: "Consigue 15 puntos" },
       { nombre: "Tetris",     meta: "Llega al nivel 10" },
       { nombre: "Buscaminas", meta: "Supera los 6 niveles" },
-      { nombre: "Come Cocos", meta: "Supera los 6 niveles" },
+      { nombre: "Come Cocos", meta: "Supera los 6 niveles: oro, plata o bronce según las vidas que te queden" },
       { nombre: "Juego 5",    meta: "Próximamente" }
     ];
 
+    const MEDALLAS = {
+      bronce: "🥉 Bronce",
+      plata: "🥈 Plata",
+      oro: "🥇 Oro"
+    };
+
     function pintar() {
       const conseguidos = leerTrofeos();
+      const metales = leerMetales();
       const vitrina = document.getElementById("vitrina");
       vitrina.innerHTML = "";
 
       JUEGOS.forEach((juego, i) => {
         const tiene = conseguidos.includes(i + 1);
+        const medalla = MEDALLAS[metales[i + 1]];
+        const estado = tiene
+          ? "¡Conseguido!" + (medalla ? " " + medalla : "")
+          : "Por conseguir";
+
         const caja = document.createElement("div");
         caja.className = "cuadro " + (tiene ? "conseguido" : "bloqueado");
         caja.innerHTML =
           '<div class="copa">🏆</div>' +
           "<h2>" + juego.nombre + "</h2>" +
           "<p>" + juego.meta + "</p>" +
-          '<p class="estado">' + (tiene ? "¡Conseguido!" : "Por conseguir") + "</p>";
+          '<p class="estado">' + estado + "</p>";
         vitrina.appendChild(caja);
       });
 
@@ -179,7 +191,10 @@
 
     document.getElementById("borrar").addEventListener("click", () => {
       if (confirm("¿Seguro que quieres borrar todos tus trofeos?")) {
-        try { localStorage.removeItem(CLAVE_TROFEOS); } catch (e) {}
+        try {
+          localStorage.removeItem(CLAVE_TROFEOS);
+          localStorage.removeItem(CLAVE_METALES);
+        } catch (e) {}
         pintar();
       }
     });
