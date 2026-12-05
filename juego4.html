@@ -312,7 +312,7 @@
       mostrar("Te han atrapado. Pulsa una flecha para continuar.");
     }
 
-    function nivelSuperado() {
+       function nivelSuperado() {
       pausa = true;
       if (nivel < NIVELES.length - 1) {
         mostrar("¡Nivel superado! Pasando al nivel " + (nivel + 2) + "...");
@@ -326,11 +326,15 @@
         }, 2000);
       } else {
         terminado = true;
-        const metal = vidas >= 3 ? "oro" : vidas === 2 ? "plata" : "bronce";
+        const metal = vidas >= 4 ? "arcoiris"
+                    : vidas === 3 ? "oro"
+                    : vidas === 2 ? "plata"
+                    : "bronce";
+        const nombre = metal === "arcoiris" ? "arcoíris" : metal;
         darTrofeo(4, metal);
         mostrar("¡Has completado los 6 niveles con " + vidas +
                 (vidas === 1 ? " vida" : " vidas") +
-                "! Trofeo de " + metal + ". Pulsa Enter para jugar otra vez.");
+                "! Trofeo de " + nombre + ". Pulsa Enter para jugar otra vez.");
       }
     }
 
